@@ -26,9 +26,11 @@ Também pode abrir o `index.html` diretamente em alguns navegadores, mas Live Se
 - Feito para navegadores modernos com WebGL, incluindo Safari no iPhone.
 - Precisa de internet para carregar a biblioteca Three.js do CDN.
 - No iPhone, use o Safari atualizado e abra o link com conexão à internet.
-- O botão “Abrir mensagem” revela a dedicatória.
-- Arraste para girar; pinça com dois dedos para zoom.
+- Cada flor do buquê é clicável e abre uma cartinha diferente com texto carinhoso aleatório.
+- A cada recarregamento da página, um novo arranjo com flores aleatórias (entre 11 espécies e 22 variações) é montado automaticamente.
+- Os botões **Recentrar** e **Girar buquê** permitem controlar a visualização.
+- Arraste para girar; pinça com dois dedos ou scroll para zoom.
 
 ## Personalização
-Edite o texto da dedicatória diretamente no elemento `<p>` dentro de `.message`.
-As flores são criadas por código, sem imagens externas.
+Edite ou adicione mensagens na lista `AFFECTIONATE_MESSAGES` dentro de `index.html`.
+As flores são criadas por código 3D procedural, sem imagens externas.
