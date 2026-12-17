@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171326">
+  <meta name="description" content="Um buquê digital feito com carinho.">
+  <title>Um buquê para você 💐</title>
+  <style>
+    :root { color-scheme: dark; --gold:#f7d66b; --cream:#fff4d7; }
+    * { box-sizing: border-box; }
+    html, body { margin:0; width:100%; height:100%; overflow:hidden; background:#171326; font-family: Georgia, 'Times New Roman', serif; }
+    body { min-height:100svh; }
+    #scene { position:fixed; inset:0; touch-action:none; }
+    #scene canvas { display:block; width:100%; height:100%; }
+    .vignette { pointer-events:none; position:fixed; inset:0; background:radial-gradient(ellipse at 50% 42%, transparent 30%, rgba(8,6,18,.45) 100%); }
+    .top { position:fixed; top:max(18px, env(safe-area-inset-top)); left:0; right:0; text-align:center; padding:0 18px; pointer-events:none; }
+    .eyebrow { color:#f8d982; font:600 10px/1.4 system-ui,sans-serif; letter-spacing:.28em; text-transform:uppercase; }
+    h1 { color:#fff7e9; font-size:clamp(27px,6vw,43px); font-weight:400; margin:7px 0 4px; text-shadow:0 3px 20px #0008; }
+    .hint { color:#e9dcbf; font:12px system-ui,sans-serif; opacity:.86; }
+    .controls { position:fixed; left:0; right:0; bottom:max(20px, env(safe-area-inset-bottom)); display:flex; justify-content:center; gap:10px; padding:0 16px; }
+    button { border:1px solid rgba(255,239,199,.35); background:rgba(35,27,48,.78); color:#fff4d7; border-radius:999px; padding:12px 17px; font:600 12px system-ui,sans-serif; backdrop-filter:blur(12px); box-shadow:0 8px 24px #0003; cursor:pointer; }
+    button.primary { background:linear-gradient(135deg,#f2cf70,#c68b3c); border-color:#f8e2a0; color:#2b1d25; }
+    button:active { transform:scale(.97); }
+    .message-wrap { position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:24px; background:rgba(12,8,20,.62); backdrop-filter:blur(8px); }
+    .message-wrap.show { display:flex; }
+    .message { width:min(440px,100%); text-align:center; padding:30px 24px 24px; border:1px solid #f3d99b88; border-radius:24px; background:linear-gradient(145deg,#fff8e9,#f7e7c9); color:#493342; box-shadow:0 25px 90px #0008; }
+    .message .flower { font-size:34px; }
+    .message h2 { font-size:29px; font-weight:400; margin:8px 0 14px; }
+    .message p { font-size:18px; line-height:1.65; margin:0 0 22px; }
+    .message button { background:#493342; color:#fff4d7; border:0; }
+    .loading { position:fixed; inset:0; display:grid; place-items:center; color:#f8e9c8; font:13px system-ui,sans-serif; letter-spacing:.08em; background:#171326; transition:opacity .5s; }
+    .loading.hide { opacity:0; pointer-events:none; }
+    @media (max-width:430px) { .controls { gap:7px; } button { padding:11px 13px; font-size:11px; } .hint { font-size:11px; } }
+  </style>
+</head>
+<body>
+  <div id="scene"></div>
+  <div class="vignette"></div>
+  <header class="top">
+    <div class="eyebrow">um presente feito especialmente para você</div>
+    <h1>Um jardim só seu</h1>
+    <div class="hint">Toque e arraste para explorar • aproxime com dois dedos</div>
+  </header>
+  <div class="controls">
+    <button id="reset">Recentrar</button>
+    <button id="spin">Girar buquê</button>
+    <button class="primary" id="open">Abrir mensagem ✨</button>
+  </div>
+  <section class="message-wrap" id="messageWrap" aria-modal="true" role="dialog">
+    <div class="message">
+      <div class="flower">🌼🌷🌹</div>
+      <h2>Para você</h2>
+      <p>Meu amor, mesmo que eu pudesse te entregar todas as flores do mundo, ainda seriam poucas para demonstrar o quanto você é especial para mim.</p>
+      <button id="close">Guardar com carinho</button>
+    </div>
+  </section>
+  <div class="loading" id="loading">PREPARANDO SEU JARDIM…</div>
+
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js';
+    import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/controls/OrbitControls.js';
+
+    const host = document.querySelector('#scene');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x171326);
+    scene.fog = new THREE.Fog(0x171326, 8, 18);
+
+    const camera = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, .1, 100);
+    camera.position.set(0, 3.0, 9.3);
+
+    const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:false });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    host.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = .055;
+    controls.minDistance = 5.3;
+    controls.maxDistance = 13;
+    controls.maxPolarAngle = Math.PI * .83;
+    controls.target.set(0, .65, 0);
+
+    scene.add(new THREE.HemisphereLight(0xffe9c8, 0x33264a, 2.0));
+    const key = new THREE.DirectionalLight(0xffe4ad, 3.0); key.position.set(-4,7,6); scene.add(key);
+    const rim = new THREE.PointLight(0xffb5d5, 35, 15); rim.position.set(4,3,-3); scene.add(rim);
+    const fill = new THREE.PointLight(0xffd86b, 18, 12); fill.position.set(-4,1,4); scene.add(fill);
+
+    const bouquet = new THREE.Group(); scene.add(bouquet);
+    const mat = (color, roughness=.72, metalness=0) => new THREE.MeshStandardMaterial({color, roughness, metalness});
+    const green = mat(0x315d3d), green2 = mat(0x527c45), paper = mat(0xd9b98b,.9), paper2 = mat(0xf0d8ad,.85);
+    const gold = mat(0xd7a64b,.38,.25), dark = mat(0x54352c);
+    const stemGeo = new THREE.CylinderGeometry(.025,.035,1,8);
+
+    function stem(x,z,topY, lean=0) {
+      const length = topY + 1.1;
+      const m = new THREE.Mesh(stemGeo, green);
+      m.position.set(x*.55, (-1.05+topY)/2, z*.55);
+      m.rotation.z = lean;
+      m.scale.y = length;
+      bouquet.add(m);
+      for(let i=0;i<2;i++){
+        const leaf = new THREE.Mesh(new THREE.SphereGeometry(1,12,8), i ? green2 : green);
+        leaf.scale.set(.10,.28,.045);
+        leaf.position.set(x*.42 + (i?-.16:.16), -.05 + i*.28, z*.5+.04);
+        leaf.rotation.z = i ? -.8 : .8;
+        bouquet.add(leaf);
+      }
+    }
+
+    function flower(x,y,z,type,scale=1,rotation=0) {
+      const g = new THREE.Group(); g.position.set(x,y,z); g.rotation.y=rotation; g.scale.setScalar(scale); bouquet.add(g);
+      let petalColor, centerColor, count=10, petalLen=.34, petalWide=.12;
+      if(type==='sunflower'){petalColor=0xffc928;centerColor=0x54351f;count=15;petalLen=.37;petalWide=.105;}
+      else if(type==='daisy'){petalColor=0xfff4df;centerColor=0xe8ad27;count=12;petalLen=.30;petalWide=.09;}
+      else if(type==='pink'){petalColor=0xf08ba9;centerColor=0xf6d5b0;count=11;petalLen=.31;petalWide=.13;}
+      else if(type==='tulip'){petalColor=0xffd35e;centerColor=0xf4b64c;count=6;petalLen=.32;petalWide=.16;}
+      else {petalColor=0xffdf62;centerColor=0xe9a72e;count=12;petalLen=.31;petalWide=.13;}
+      const pm=mat(petalColor,.5), cm=mat(centerColor,.65);
+      for(let i=0;i<count;i++){
+        const a=i*Math.PI*2/count;
+        const p=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),pm);
+        p.scale.set(petalWide,petalLen,.075);
+        p.position.set(Math.sin(a)*.23,Math.cos(a)*.23,.015);
+        p.rotation.z=-a;
+        g.add(p);
+      }
+      const center=new THREE.Mesh(new THREE.SphereGeometry(type==='sunflower'?.18:.135,20,16),cm);
+      center.position.z=.075; g.add(center);
+      if(type==='sunflower'){
+        for(let i=0;i<45;i++){
+          const a=i*2.399, r=.025*Math.sqrt(i);
+          const dot=new THREE.Mesh(new THREE.SphereGeometry(.012,6,5),dark);
+          dot.position.set(Math.cos(a)*r,Math.sin(a)*r,.205); g.add(dot);
+        }
+      }
+      return g;
+    }
+
+    // Bouquet wrapper: a flared paper cone around the stems.
+    const wrapGeo = new THREE.CylinderGeometry(.34,1.02,1.9,7,1,true);
+    const wrap = new THREE.Mesh(wrapGeo,paper); wrap.position.set(0,-.15,0); wrap.rotation.y=Math.PI/8; bouquet.add(wrap);
+    const frontFold = new THREE.Mesh(new THREE.ConeGeometry(.42,.82,7,1,true),paper2);
+    frontFold.position.set(0,.05,.46); frontFold.rotation.x=.16; frontFold.rotation.z=Math.PI; bouquet.add(frontFold);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(.48,.055,10,40),gold);
+    band.position.set(0,-.55,0); band.rotation.x=Math.PI/2; bouquet.add(band);
+
+    // Flowers arranged in a broad, layered fan; yellow blooms are the visual focus.
+    const blooms = [
+      [-.88,1.18,.12,'sunflower',.92],[-.38,1.82,.18,'yellow',.78],[.35,1.72,.18,'sunflower',.83],[.88,1.2,.08,'yellow',.78],
+      [-.55,1.25,.65,'daisy',.82],[.05,2.12,.05,'daisy',.72],[.58,1.35,.62,'pink',.78],
+      [-.12,1.48,.82,'tulip',.82],[.98,1.65,-.18,'daisy',.7],[-1.02,1.65,-.16,'pink',.72],
+      [-.72,2.0,-.18,'yellow',.68],[.72,2.0,-.16,'sunflower',.68]
+    ];
+    blooms.forEach(([x,y,z,t,s],i)=>{ stem(x,z,y-.05,(x*.12)); flower(x,y,z,t,s,i*.31); });
+
+    // A few decorative leaves peeking around the bouquet.
+    for(let i=0;i<9;i++){
+      const a=(i/9)*Math.PI*2;
+      const leaf=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),i%2?green:green2);
+      leaf.scale.set(.12,.38,.055);
+      leaf.position.set(Math.cos(a)*(.75+(i%3)*.08),.72+(i%2)*.22,Math.sin(a)*.48);
+      leaf.rotation.z=-Math.cos(a)*.8; leaf.rotation.x=Math.sin(a)*.55; bouquet.add(leaf);
+    }
+    // Bow loops and tails.
+    const bowMat=mat(0xb94758,.45);
+    for(const s of [-1,1]){
+      const loop=new THREE.Mesh(new THREE.TorusGeometry(.23,.075,12,32),bowMat);
+      loop.scale.set(1.15,.72,.65); loop.position.set(s*.22,-.53,.53); loop.rotation.z=s*.35; bouquet.add(loop);
+      const tail=new THREE.Mesh(new THREE.ConeGeometry(.10,.58,4),bowMat);
+      tail.position.set(s*.14,-.91,.52); tail.rotation.z=s*.18; bouquet.add(tail);
+    }
+    const knot=new THREE.Mesh(new THREE.SphereGeometry(.13,16,12),gold); knot.position.set(0,-.53,.58); bouquet.add(knot);
+
+    // Floating golden motes around the bouquet.
+    const motes=new THREE.Group(); scene.add(motes);
+    const moteGeo=new THREE.SphereGeometry(.025,8,8), moteMat=new THREE.MeshBasicMaterial({color:0xffdf86});
+    const moteData=[];
+    for(let i=0;i<55;i++){
+      const m=new THREE.Mesh(moteGeo,moteMat);
+      const a=Math.random()*Math.PI*2, r=1.6+Math.random()*2.2;
+      m.position.set(Math.cos(a)*r,Math.random()*4-1,Math.sin(a)*r*.55);
+      motes.add(m); moteData.push({m,phase:Math.random()*6.28,speed:.35+Math.random()*.6});
+    }
+
+    // Soft circular floor glow.
+    const floor=new THREE.Mesh(new THREE.CircleGeometry(3.4,64),new THREE.MeshBasicMaterial({color:0x443047,transparent:true,opacity:.42}));
+    floor.rotation.x=-Math.PI/2; floor.position.y=-1.13; scene.add(floor);
+
+    let autoSpin=false;
+    document.querySelector('#spin').addEventListener('click',()=>{autoSpin=!autoSpin;document.querySelector('#spin').textContent=autoSpin?'Parar giro':'Girar buquê';});
+    document.querySelector('#reset').addEventListener('click',()=>{controls.reset();autoSpin=false;document.querySelector('#spin').textContent='Girar buquê';});
+    const modal=document.querySelector('#messageWrap');
+    document.querySelector('#open').addEventListener('click',()=>modal.classList.add('show'));
+    document.querySelector('#close').addEventListener('click',()=>modal.classList.remove('show'));
+    modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('show');});
+
+    const clock=new THREE.Clock();
+    function animate(){
+      requestAnimationFrame(animate);
+      const t=clock.getElapsedTime();
+      if(autoSpin) bouquet.rotation.y += .0035;
+      bouquet.position.y=Math.sin(t*.8)*.035;
+      motes.children.forEach((m,i)=>{const d=moteData[i];m.position.y += Math.sin(t*d.speed+d.phase)*.0015; m.material.opacity=1;});
+      controls.update(); renderer.render(scene,camera);
+    }
+    animate();
+    addEventListener('resize',()=>{
+      camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
+    });
+    document.querySelector('#loading').classList.add('hide');
+    setTimeout(()=>document.querySelector('#loading')?.remove(),650);
+  </script>
+</body>
+</html>
